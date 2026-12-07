@@ -1,0 +1,20 @@
+{
+  "_comment": "Copy this to config.json and fill in your tenant's known infrastructure. config.json is gitignored so your real allowlist never hits the public repo. Everything is optional; an empty file behaves like no tuning.",
+
+  "trustedApps": [
+    "Contoso Web Portal",
+    "Partner SSO Connector"
+  ],
+
+  "trustedAccounts": [
+    "svc-scanner@contoso.com"
+  ],
+
+  "trustedIPs": [
+    "203.0.113.10"
+  ],
+
+  "trustedASNs": [],
+
+  "impossibleTravelInteractiveOnly": false
+}

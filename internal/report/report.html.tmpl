@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENTRA::WATCH — Detection Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0a0a1a; --bg-surface:#12122a; --bg-card:#1a1a3e; --bg-elev:#222255;
+    --pink:#ff2d95; --cyan:#00f0ff; --purple:#b026ff;
+    --text:#e0e0ff; --text2:#8888bb;
+    --success:#00ff88; --warning:#ffaa00; --danger:#ff3355;
+    --grid:rgba(0,240,255,.07);
+    --mono:'IBM Plex Mono','SFMono-Regular','Consolas',monospace;
+    --sans:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+    --disp:'IBM Plex Mono','SFMono-Regular',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:var(--sans); color:var(--text); min-height:100vh; padding:32px 20px 60px;
+    background:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      linear-gradient(180deg,#0a0a1a 0%,#12122a 55%,#1a1035 100%);
+    background-size:44px 44px,44px 44px,100% 100%;
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  header{border-bottom:1px solid rgba(255,45,149,.25);padding-bottom:20px;margin-bottom:28px}
+  h1{font-family:var(--disp);font-weight:700;font-size:2rem;letter-spacing:-.02em;
+     background:linear-gradient(90deg,#ff2d95,#00f0ff);-webkit-background-clip:text;background-clip:text;
+     -webkit-text-fill-color:transparent;text-shadow:0 0 30px rgba(255,45,149,.22)}
+  .sub{color:var(--text2);font-size:.95rem;margin-top:4px;letter-spacing:.02em}
+  .meta{font-family:var(--mono);font-size:.78rem;color:var(--text2);margin-top:14px;
+        display:flex;flex-wrap:wrap;gap:6px 18px}
+  .meta b{color:var(--cyan);font-weight:500}
+  h2{font-family:var(--disp);font-weight:600;font-size:.98rem;letter-spacing:.04em;
+     text-transform:uppercase;color:var(--text);margin:34px 0 16px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:8px;height:18px;background:var(--pink);box-shadow:0 0 12px var(--pink);border-radius:2px}
+
+  /* ---- stat tiles ---- */
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .tile{background:var(--bg-card);border:1px solid rgba(0,240,255,.12);border-radius:12px;
+        padding:16px 14px;text-align:center}
+  .tile .n{font-family:var(--disp);font-weight:700;font-size:1.9rem;line-height:1}
+  .tile .l{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;
+           color:var(--text2);margin-top:8px}
+  .tile.t-high .n{color:var(--danger);text-shadow:0 0 16px rgba(255,51,85,.5)}
+  .tile.t-med .n{color:var(--warning)}
+  .tile.t-low .n{color:var(--cyan)}
+  .tile.t-tot .n{color:var(--text)}
+  .tile.t-dim .n{color:var(--text2);font-size:1.5rem}
+
+  /* ---- ATT&CK heatmap ---- */
+  .matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .col{background:rgba(18,18,42,.6);border:1px solid rgba(136,136,187,.15);border-radius:12px;padding:12px}
+  .coltitle{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;
+            color:var(--text2);text-align:center;padding-bottom:10px;margin-bottom:10px;
+            border-bottom:1px solid rgba(136,136,187,.15)}
+  .cell{border-radius:9px;padding:11px 10px;margin-bottom:9px;position:relative;
+        border:1px solid transparent;transition:transform .15s}
+  .cell:last-child{margin-bottom:0}
+  .cell .tid{font-family:var(--mono);font-size:.74rem;font-weight:500;display:block}
+  .cell .tname{font-size:.8rem;color:var(--text);display:block;margin-top:3px}
+  .cell .badge{position:absolute;top:9px;right:9px;font-family:var(--disp);font-weight:700;
+               font-size:.9rem;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:6px}
+  .cell.hot{background:linear-gradient(135deg,rgba(255,45,149,.22),rgba(176,38,255,.14));
+            border-color:var(--danger);box-shadow:0 0 18px rgba(255,51,85,.3)}
+  .cell.hot .tid{color:var(--danger)}
+  .cell.hot .badge{background:var(--danger);color:#120012}
+  .cell.clean{background:rgba(0,240,255,.05);border-color:rgba(0,240,255,.35)}
+  .cell.clean .tid{color:var(--cyan)}
+  .cell.planned{background:rgba(136,136,187,.05);border:1px dashed rgba(136,136,187,.35);opacity:.7}
+  .cell.planned .tid{color:var(--text2)}
+  .cell.planned .tname{color:var(--text2)}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-family:var(--mono);
+          font-size:.7rem;color:var(--text2)}
+  .legend span{display:flex;align-items:center;gap:7px}
+  .dot{width:11px;height:11px;border-radius:3px}
+  .dot.hot{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+  .dot.clean{background:transparent;border:1px solid var(--cyan)}
+  .dot.planned{background:transparent;border:1px dashed var(--text2)}
+
+  /* ---- findings ---- */
+  .finding{background:var(--bg-card);border-radius:12px;padding:16px 18px;margin-bottom:14px;
+           border-left:4px solid var(--text2)}
+  .finding.sev-high{border-left-color:var(--danger);box-shadow:0 0 22px rgba(255,51,85,.12)}
+  .finding.sev-med{border-left-color:var(--warning)}
+  .finding.sev-low{border-left-color:var(--cyan)}
+  .fhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .sevtag{font-family:var(--disp);font-weight:700;font-size:.7rem;letter-spacing:.08em;
+          padding:3px 9px;border-radius:6px}
+  .sev-high .sevtag{background:var(--danger);color:#120012}
+  .sev-med .sevtag{background:var(--warning);color:#241700}
+  .sev-low .sevtag{background:var(--cyan);color:#001418}
+  .ftitle{font-weight:600;font-size:1rem;flex:1;min-width:200px}
+  .attack{font-family:var(--mono);font-size:.74rem;color:var(--purple);
+          border:1px solid rgba(176,38,255,.4);border-radius:6px;padding:2px 8px}
+  .fmeta{font-family:var(--mono);font-size:.76rem;color:var(--text2);margin:9px 0 4px}
+  .fmeta b{color:var(--cyan);font-weight:500}
+  .ev{list-style:none;margin-top:8px}
+  .ev li{font-size:.86rem;color:var(--text);padding:3px 0 3px 16px;position:relative}
+  .ev li::before{content:"›";position:absolute;left:2px;color:var(--pink)}
+  .empty{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.3);border-radius:12px;
+         padding:26px;text-align:center;color:var(--success);font-family:var(--mono);font-size:.9rem}
+
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid rgba(136,136,187,.15);
+         font-family:var(--mono);font-size:.72rem;color:var(--text2);text-align:center;letter-spacing:.05em}
+
+  @media(max-width:760px){
+    .tiles{grid-template-columns:repeat(3,1fr)}
+    .matrix{grid-template-columns:1fr}
+    h1{font-size:1.7rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ENTRA::WATCH</h1>
+    <div class="sub">Cloud threat detection &middot; Microsoft Entra ID / M365</div>
+    <div class="meta">
+      <span>source: <b>{{.Meta.Source}}</b></span>
+      <span>generated: <b>{{.Meta.Generated}}</b></span>
+      <span>sign-ins: <b>{{.Meta.SignIns}}</b></span>
+      <span>detectors: <b>{{.Meta.Detectors}}</b></span>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="tile t-tot"><div class="n">{{.Total}}</div><div class="l">Findings</div></div>
+    <div class="tile t-high"><div class="n">{{.High}}</div><div class="l">High</div></div>
+    <div class="tile t-med"><div class="n">{{.Med}}</div><div class="l">Medium</div></div>
+    <div class="tile t-low"><div class="n">{{.Low}}</div><div class="l">Low</div></div>
+    <div class="tile t-dim"><div class="n">{{.Covered}}</div><div class="l">ATT&amp;CK covered</div></div>
+    <div class="tile t-dim"><div class="n">{{.Planned}}</div><div class="l">Planned</div></div>
+  </section>
+
+  <h2>MITRE ATT&amp;CK Coverage</h2>
+  <div class="matrix">
+    {{range .Tactics}}
+    <div class="col">
+      <div class="coltitle">{{.Name}}</div>
+      {{range .Cells}}
+      <div class="cell {{.State}}">
+        <span class="tid">{{.ID}}</span>
+        <span class="tname">{{.Name}}</span>
+        {{if .Count}}<span class="badge">{{.Count}}</span>{{end}}
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+  <div class="legend">
+    <span><i class="dot hot"></i> active (findings this run)</span>
+    <span><i class="dot clean"></i> covered, clean</span>
+    <span><i class="dot planned"></i> planned</span>
+  </div>
+
+  <h2>Findings</h2>
+  {{if .Findings}}
+    {{range .Findings}}
+    <div class="finding {{.SevClass}}">
+      <div class="fhead">
+        <span class="sevtag">{{.Sev}}</span>
+        <span class="ftitle">{{.Title}}</span>
+        <span class="attack">{{.ATTACK}}</span>
+      </div>
+      <div class="fmeta">user: <b>{{.User}}</b> &middot; {{.When}}</div>
+      <ul class="ev">
+        {{range .Evidence}}<li>{{.}}</li>{{end}}
+      </ul>
+    </div>
+    {{end}}
+  {{else}}
+    <div class="empty">✓ No detections fired — clean batch for the implemented catalog.</div>
+  {{end}}
+
+  <footer>NexusFang-tech &middot; ENTRA::WATCH &middot; findings mapped to MITRE ATT&amp;CK</footer>
+</div>
+</body>
+</html>

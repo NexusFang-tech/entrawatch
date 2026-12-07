@@ -1,0 +1,27 @@
+# Local tuning — keep your real tenant allowlist out of the public repo
+config.json
+
+# Secrets — Graph app-registration credentials (live mode)
+.env
+*.secret
+secrets.*
+
+# Sign-in log exports (may contain user/IP data — never commit)
+*.signins.json
+/logs/
+testdata/*_real.json
+
+# Generated reports
+report.html
+*.report.html
+
+# Go build artifacts
+entrawatch
+entrawatch.exe
+/bin/
+*.out
+
+# Editor / OS cruft
+.DS_Store
+.vscode/
+.idea/
